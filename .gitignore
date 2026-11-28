@@ -11,3 +11,7 @@ asr/
 
 # Test outputs
 *.tmp
+
+# Local model/dependency assets (installed separately)
+tts/models/
+translate/packages/

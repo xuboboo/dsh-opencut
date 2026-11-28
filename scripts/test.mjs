@@ -54,7 +54,7 @@ const init = await request('initialize', {});
 check('initialize', init?.result?.serverInfo?.name === 'dsh-opencut');
 const list = await request('tools/list', {});
 const names = (list.result?.tools || []).map(t => t.name);
-check('tools/list has 20 tools', names.length === 20, names.join(','));
+check('tools/list has 24 tools', names.length === 24, names.join(','));
 const status = parse(await request('tools/call', { name: 'opencut_status', arguments: {} }));
 check('status ok', status.ok === true, 'jianying=' + status.jianying_version);
 const guide = parse(await request('tools/call', { name: 'opencut_guide', arguments: { task: 'spoken_video_cut' } }));
@@ -118,6 +118,20 @@ const resources = parse(await request('tools/call', { name: 'opencut_resources',
 check('resource catalog', resources.ok === true && resources.items?.some(x => x.name === '叠化' && x.resource_id), JSON.stringify(resources.items?.slice(0,2) || resources.error));
 const story = parse(await request('tools/call', { name: 'opencut_storyboard', arguments: { script: '开场介绍\n产品演示\n结尾引导', sources: [c1, c2], name: 'test-storyboard' } }));
 check('storyboard planner', story.ok === true && story.shot_count === 3 && story.manifest.tracks.length === 2, JSON.stringify({shots:story.shot_count,tracks:story.manifest?.tracks?.length,error:story.error}));
+const ttsReady = fs.existsSync(path.join(root, 'tts', 'models', 'melo-zh_en', 'model.int8.onnx')) && fs.existsSync(path.join(root, 'asr', 'sherpa-js', 'non-streaming-tts.js'));
+if (ttsReady) {
+  const tts = parse(await request('tools/call', { name: 'opencut_tts', arguments: { text: '你好，欢迎使用本地语音合成测试。', output: path.join(scratch, 'tts_tool.wav') } }));
+  check('local TTS', tts.ok === true && tts.duration_ms > 100 && fs.existsSync(path.join(scratch, 'tts_tool.wav')), JSON.stringify(tts.duration_ms || tts.error));
+} else { console.log('SKIP TTS: local model/runtime not installed'); }
+const trReady = fs.existsSync(path.join(root, 'translate', 'packages', 'translate-zh_en-1_9'));
+if (trReady) {
+  const tr = parse(await request('tools/call', { name: 'opencut_translate', arguments: { text: '今天天气很好', from: 'zh', to: 'en' } }));
+  check('offline translation', tr.ok === true && /nice day/i.test(tr.output || ''), JSON.stringify(tr.output || tr.error));
+} else { console.log('SKIP translation: Argos packages not installed'); }
+const bgm = parse(await request('tools/call', { name: 'opencut_bgm', arguments: { duration: 5, style: 'calm', seed: 2, output: path.join(scratch, 'bgm_tool.wav') } }));
+check('procedural BGM', bgm.ok === true && bgm.duration_ms === 5000 && fs.existsSync(path.join(scratch, 'bgm_tool.wav')), JSON.stringify(bgm.duration_ms || bgm.error));
+const canvas = parse(await request('tools/call', { name: 'opencut_canvas', arguments: {} }));
+check('canvas tool', canvas.ok === true && /\/canvas/.test(canvas.url || ''), JSON.stringify(canvas.url || canvas.error));
 const listed = parse(await request('tools/call', { name: 'opencut_list_projects', arguments: {} }));
 check('list drafts', listed.ok === true && listed.drafts.some(d => d.name === 'test-opencut'));
 

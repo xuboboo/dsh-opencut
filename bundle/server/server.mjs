@@ -18,6 +18,10 @@ const workRoot = defaultWorkRoot();
 
 const tools = [
   { name: 'opencut_resources', description: 'Search the bundled open-source resource catalog by name for real resource ids of transitions, filters, fonts, video animations and effects. Use instead of inventing resource_id values. Returns ids plus license/source attribution.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, category: { type: 'string', enum: ['all', ...CATEGORIES] }, limit: { type: 'number' } } } },
+  { name: 'opencut_tts', description: 'Synthesize Chinese/English speech locally with sherpa-onnx MeloTTS. Returns a WAV path usable as an audio track in build_draft. Requires local model/runtime; never calls a cloud service.', inputSchema: { type: 'object', properties: { text: { type: 'string' }, output: { type: 'string' }, speed: { type: 'number' }, sid: { type: 'number' } }, required: ['text'] } },
+  { name: 'opencut_translate', description: 'Translate text offline with Argos Translate (zh<->en). Returns the translated string and optional output file. Requires locally installed Argos packages.', inputSchema: { type: 'object', properties: { text: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, output: { type: 'string' } }, required: ['text'] } },
+  { name: 'opencut_bgm', description: 'Generate a deterministic royalty-free instrumental WAV locally with no dependencies. Styles: ambient, upbeat, calm, cinematic. Use as an audio track in build_draft.', inputSchema: { type: 'object', properties: { duration: { type: 'number' }, style: { type: 'string' }, bpm: { type: 'number' }, seed: { type: 'number' }, output: { type: 'string' } } } },
+  { name: 'opencut_canvas', description: 'Return the local Konva.js storyboard canvas URL from the SaaS web app. The canvas edits shots, exports JSON and builds a draft; start the SaaS server first.', inputSchema: { type: 'object', properties: {} } },
   { name: 'opencut_status', description: 'Report dsh-opencut capability, detected Jianying installation, draft root, ffprobe/ffmpeg availability and version compatibility notice. Call this before other editing tools.', inputSchema: { type: 'object', properties: {} } },
   { name: 'opencut_spoken_cleanup', description: 'ASR-driven spoken-video cleanup: detect filler words, adjacent repeats and long silences from a real transcript, propose exact keep ranges and a draft manifest. dry_run by default; publish only after the user confirms the removal list. Never invents cuts.', inputSchema: { type: 'object', properties: { source: { type: 'string' }, drop_fillers: { type: 'boolean' }, drop_repeats: { type: 'boolean' }, max_gap_ms: { type: 'number' }, captions: { type: 'boolean' }, name: { type: 'string' }, publish: { type: 'boolean' }, render: { type: 'boolean' } }, required: ['source'] } },
   { name: 'opencut_smart_package', description: 'ASR-driven packaging: build a multi-track draft with full captions and rule-scored highlighted key sentences (keywords/exclamation/length), optional title and music. Use when the user asks for 智能包装/口播包装. Explicitly rule-based, not semantic understanding.', inputSchema: { type: 'object', properties: { source: { type: 'string' }, keywords: { type: 'array', items: { type: 'string' } }, max_highlights: { type: 'number' }, title: { type: 'string' }, music: { type: 'string' }, name: { type: 'string' }, publish: { type: 'boolean' }, render: { type: 'boolean' } }, required: ['source'] } },
@@ -56,6 +60,53 @@ function result(obj, isError = false) {
 async function callTool(name, args = {}) {
   try {
     switch (name) {
+      case 'opencut_tts': {
+        const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
+        const script = path.join(root, 'tts', 'tts.js');
+        if (!fs.existsSync(script)) return result({ ok: false, error: 'TTS script missing: ' + script }, true);
+        const tmp = ensureDir(path.join(workRoot, 'tmp'));
+        const txt = path.join(tmp, 'tts-' + process.pid + '-' + Date.now() + '.txt');
+        fs.writeFileSync(txt, String(args.text || ''), 'utf8');
+        const out = args.output ? path.resolve(args.output) : path.join(tmp, 'tts-' + process.pid + '-' + Date.now() + '.wav');
+        const argv = [script, '--text-file', txt, '--output', out];
+        if (args.speed !== undefined) argv.push('--speed', String(args.speed));
+        if (args.sid !== undefined) argv.push('--sid', String(args.sid));
+        try {
+          const stdout = execFileSync(process.execPath, argv, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 600000 });
+          return result({ ok: true, ...JSON.parse(stdout.trim().split('\n').slice(-1)[0]) });
+        } catch (e) { return result({ ok: false, error: String(e.stderr || e.message).slice(0, 1200) }, true); }
+      }
+      case 'opencut_translate': {
+        const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
+        const script = path.join(root, 'translate', 'translate.py');
+        if (!fs.existsSync(script)) return result({ ok: false, error: 'Translate script missing: ' + script }, true);
+        const tmp = ensureDir(path.join(workRoot, 'tmp'));
+        const txt = path.join(tmp, 'translate-' + process.pid + '-' + Date.now() + '.txt');
+        fs.writeFileSync(txt, String(args.text || ''), 'utf8');
+        const argv = [script, '--text-file', txt, '--from', args.from || 'zh', '--to', args.to || 'en'];
+        if (args.output) { argv.push('--output', path.resolve(args.output)); }
+        const python = process.env.OPENCUT_PYTHON || 'python';
+        try {
+          const stdout = execFileSync(python, argv, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 600000, env: { ...process.env, PYTHONUTF8: '1', ARGOS_CHUNK_TYPE: 'MINISBD', OPENCUT_TRANSLATE_PYENV: process.env.OPENCUT_TRANSLATE_PYENV || path.join(root, '.scratch', 'translate-pyenv') } });
+          return result({ ok: true, ...JSON.parse(stdout.trim().split('\n').slice(-1)[0]) });
+        } catch (e) { return result({ ok: false, error: String(e.stderr || e.stdout || e.message).slice(0, 1200) }, true); }
+      }
+      case 'opencut_bgm': {
+        const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
+        const script = path.join(root, 'bgm', 'bgm.js');
+        if (!fs.existsSync(script)) return result({ ok: false, error: 'BGM script missing: ' + script }, true);
+        const tmp = ensureDir(path.join(workRoot, 'tmp'));
+        const out = args.output ? path.resolve(args.output) : path.join(tmp, 'bgm-' + process.pid + '-' + Date.now() + '.wav');
+        const argv = [script, '--output', out, '--duration', String(args.duration || 30), '--style', args.style || 'ambient', '--bpm', String(args.bpm || 90), '--seed', String(args.seed || 7)];
+        try {
+          const stdout = execFileSync(process.execPath, argv, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 600000 });
+          return result({ ok: true, ...JSON.parse(stdout.trim().split('\n').slice(-1)[0]) });
+        } catch (e) { return result({ ok: false, error: String(e.stderr || e.message).slice(0, 1200) }, true); }
+      }
+      case 'opencut_canvas': {
+        const port = Number(process.env.OPENCUT_SAAS_PORT || 8790);
+        return result({ ok: true, url: 'http://127.0.0.1:' + port + '/canvas', note: 'Start the SaaS server first (node saas/server.mjs). Shots can be exported as JSON or built into a draft from the canvas.' });
+      }
       case 'opencut_resources': {
         const found = findResources(args.query || '', args.category || 'all', Math.min(100, Number(args.limit || 20)));
         return result({ ok: true, categories: CATEGORIES, source: 'pyJianYingDraft metadata', license: 'Apache-2.0', ...found });

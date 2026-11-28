@@ -58,7 +58,8 @@
 | Draft I/O | create_project, list_projects, inspect_project, build_draft, patch_project, batch |
 | Media / ASR | probe_media, transcribe, srt_from_transcript, slice_plan |
 | Output | render, render_project, open_project |
-| Resources / storyboard | resources, storyboard |
+| Resources / storyboard | resources, storyboard, canvas |
+| Speech / music | tts, translate, bgm |
 | Environment | status |
 
 **SaaS web app (port 8790)**
@@ -140,7 +141,7 @@ bundle/
   icon.svg / locale/        display metadata
   docs/                     plugin detail pages
   server/
-    server.mjs              MCP stdio / HTTP JSON-RPC entry, 20 tools
+    server.mjs              MCP stdio / HTTP JSON-RPC entry, 24 tools
     lib/util.mjs            paths, time units, UUIDs, atomic writes
     lib/draft.mjs           draft build, inspect, cover, root index registration
     lib/patch.mjs           full patch operation engine
@@ -173,7 +174,7 @@ node scripts/prepare.mjs   # regenerate local install config
 
 | Item | Status |
 | --- | --- |
-| MCP initialize / tools/list (20 tools) | pass |
+| MCP initialize / tools/list (24 tools) | pass |
 | Draft build, inspect, patch, patch readback | pass |
 | Extended ops (split_clip + add_track + set_timeline_property) | pass |
 | Local Chinese ASR with millisecond timestamps | pass (4 segments) |
@@ -182,7 +183,7 @@ node scripts/prepare.mjs   # regenerate local install config
 | Jianying real-machine discovery and covers | pass (three rounds, no dialog) |
 | SaaS home / build / task / cleanup / package / render / projects | pass |
 
-See [verification record](docs/verification/2026-11-28-real-machine.md) and [capability gap audit](docs/capability-gap-audit.md).
+See [verification record](docs/verification/2026-11-28-real-machine.md), [capability gap audit](docs/capability-gap-audit.md) and [local integrations](docs/local-integrations.md).
 
 ## Known boundaries
 

@@ -7,6 +7,8 @@ import { buildDraft, listDrafts, inspectDraft } from '../bundle/server/lib/draft
 import { renderPreview } from '../bundle/server/lib/render.mjs';
 import { planTask } from '../bundle/server/lib/task.mjs';
 import { planSpokenCleanup, planSmartPackage } from '../bundle/server/lib/automation.mjs';
+import { planStoryboard } from '../bundle/server/lib/storyboard.mjs';
+import canvasHtml from './canvas.mjs';
 
 const PORT = Number(process.env.OPENCUT_SAAS_PORT || 8790);
 const TOKEN = process.env.OPENCUT_SAAS_TOKEN || '';
@@ -59,6 +61,8 @@ async function body(req) { let b = ''; for await (const c of req) b += c; if (b.
 http.createServer(async (req, res) => {
   try {
     if (req.url === '/' || req.url === '/index.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(htmlLines.join('\n')); return; }
+    if (req.url === '/canvas' || req.url === '/canvas.html') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(canvasHtml); return; }
+    if (req.url === '/vendor/konva.min.js') { const file = path.join(path.dirname(fileURLToPath(import.meta.url)), 'vendor', 'konva.min.js'); if (!fs.existsSync(file)) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' }); fs.createReadStream(file).pipe(res); return; }
     if (!authorized(req)) { json(res, 401, { ok: false, error: 'unauthorized' }); return; }
     if (req.url === '/api/projects') { json(res, 200, { ok: true, drafts: listDrafts(draftRoot) }); return; }
     if (req.method !== 'POST') { json(res, 405, { ok: false, error: 'POST required' }); return; }
@@ -85,6 +89,13 @@ http.createServer(async (req, res) => {
     if (req.url === '/api/package') {
       const plan = planSmartPackage(input, {});
       const out = { ok: true, highlights: plan.highlights, notes: plan.notes };
+      if (input.publish) out.draft = buildDraft(plan.manifest, { draftRoot, allowReplace: Boolean(input.allow_replace) });
+      else out.manifest = plan.manifest;
+      json(res, 200, out); return;
+    }
+    if (req.url === '/api/canvas/build') {
+      const plan = planStoryboard({ script: (input.shots || []).map(s => s.text).join('\n'), shots: input.shots, name: input.name || 'canvas-storyboard' });
+      const out = { ok: true, shot_count: plan.shot_count, duration_s: plan.duration_s };
       if (input.publish) out.draft = buildDraft(plan.manifest, { draftRoot, allowReplace: Boolean(input.allow_replace) });
       else out.manifest = plan.manifest;
       json(res, 200, out); return;

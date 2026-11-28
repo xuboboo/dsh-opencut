@@ -48,3 +48,11 @@
 - build_draft 按名称解析「叠化」转场与「1980」滤镜，materials 写入 transitions=1、effects=1。
 - storyboard：脚本文本 → 3 个镜头 + 字幕轨草稿，已发布到剪映草稿根目录。
 - 真机截图 round4-resources-storyboard.png 被其它窗口遮挡，未作为独立视觉证据；此前三轮的草稿发现与封面已有独立截图。
+
+## Round 5 / 四项本地集成（2026-11-28）
+- 工具数 24；测试 26/26 PASS。
+- TTS：MeloTTS zh_en int8 + sherpa-onnx，中文合成 2.6 秒 WAV，再用本地 ASR 回读出同一句文本。
+- 翻译：Argos Translate zh→en，实测「今天天气很好」→ It's a nice day.；原生 sentencepiece 需 ASCII 路径，已用 translate/packages 解决。
+- 画布：Konva.js 9.3.22 本地化到 saas/vendor；GET /canvas 200、vendor 脚本 200、POST /api/canvas/build 返回 2 镜头草稿。
+- 配乐：纯 Node 确定性 WAV，5 秒 calm 风格经 ffprobe 验证为 5.000 秒。
+- 所有新增工具在缺少本地模型时返回明确错误或测试打印 SKIP，不伪造能力。
