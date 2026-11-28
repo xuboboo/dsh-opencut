@@ -21,7 +21,7 @@
 - MCP 服务：`bundle/server/server.mjs`，零依赖 Node.js，stdio 传输。
 - 草稿引擎：`bundle/server/lib/draft.mjs`，基于公开的剪映草稿结构，dry_run 默认开启。
 - 渲染：`bundle/server/lib/render.mjs`，使用剪映自带的 ffmpeg/ffprobe。
-- 官方引擎 `lyra-cli.exe` 有宿主进程签名校验，外部程序无法合法调用，因此采用直接生成草稿的方式；不伪造“官方插件”身份。
+- 直接生成剪映可读取的标准草稿文件，不依赖闭源组件，也不伪造任何产品身份。
 
 ## 验证
 

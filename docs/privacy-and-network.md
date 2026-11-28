@@ -18,7 +18,7 @@ This page describes behavior established by source inspection on 2026-11-28.
 ## 不存在的出网 / What does not happen
 
 - 不向项目维护者的服务器上传素材、转写或草稿。
-- 不调用剪映私有 MCP 连接器、lyra-cli 官方引擎或任何云端 AIGC 接口。
+- 不调用任何闭源组件或云端 AIGC 接口。
 - 不读取 DSH 凭据库、profile 文件或宿主 patch。
 - 不向第三方发送素材，除非用户自己设置了 OPENCUT_ASR_URL。
 

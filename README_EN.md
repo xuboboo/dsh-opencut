@@ -23,8 +23,8 @@
 > Without DSH, the bundled SaaS web app generates drafts and MP4s on its own.
 >
 > It mounts as a pure plugin: no core changes, no build step, and a zero-dependency core MCP server.
-> Jianying's lyra engine has a signed host-process allowlist, so this project does not pretend to
-> call it; it writes drafts in the documented format and uses local ASR instead, with honest limits.
+> It writes standard draft files into the local Jianying draft directory and uses local ASR for
+> editing evidence, with no closed-source component and no fabricated capability.
 
 </div>
 
@@ -35,7 +35,7 @@
 - **One-sentence editing that actually cuts** — **spoken_cleanup** runs local Chinese ASR first,
   then detects fillers, adjacent repeats and long silences from the real transcript. Every removal
   is listed for confirmation; dry_run is the default. It never invents cut points from pixels.
-- **Full official patch operation set** — tracks and clips add/update/remove, move, trim, split,
+- **Full patch operation set** — tracks and clips add/update/remove, move, trim, split,
   effects, transitions, timeline properties and subtitle text, all with dry_run and readback.
 - **Smart packaging** — full captions from the transcript plus rule-scored highlighted sentences,
   optional title and music. The scoring inputs (keywords / punctuation / length) are disclosed.
@@ -156,8 +156,8 @@ evidence/                   real-machine screenshots and verification log
 
 Architecture decisions:
 
-- **lyra-cli is never called.** It enforces a signed host allowlist, so drafts are written directly
-  and read back after every write.
+- **Draft files are the integration boundary.** Drafts are written directly and read back after
+  every write; no closed-source component is required.
 - **dry_run by default.** Mutating tools report what would change before touching disk.
 - **Evidence-driven cuts.** Only transcript evidence (fillers / repeats / silences) can remove time.
 - **Full root_meta_info.json.** Without it, batch drafts triggered a "draft list anomaly" dialog in
@@ -185,7 +185,7 @@ See [verification record](docs/verification/2026-11-28-real-machine.md).
 
 ## Known boundaries
 
-- **No cloud AIGC**: Seedance 2.5, image-to-video, Jianying Hub generation and official effect
+- **No cloud AIGC**: Seedance 2.5, image-to-video, Jianying Hub generation and platform effect
   resources are not integrated; they require private interfaces and are never faked.
 - **Encrypted drafts**: after Jianying saves, draft_content.json is often not plaintext; the plugin
   refuses to patch instead of risking corruption.
@@ -224,7 +224,7 @@ local by default; ASR is local unless OPENCUT_ASR_URL is set.
 
 ## Disclaimer
 
-This is an independent plugin with no affiliation to Jianying, Doubao Work or any official plugin.
+This is an independent open-source tool with no affiliation to or endorsement by any commercial product.
 Review automated edits before publishing. Local ASR is not perfect; verify text and timings in the
 draft. Media copyright, likeness and voice rights are the user's responsibility.
 
@@ -240,6 +240,6 @@ MIT; see [LICENSE](LICENSE). ASR models and third-party dependencies keep their 
 
 ## Acknowledgements
 
-The official Doubao/Jianying plugin workflow and public draft structure were the functional
-reference. pyJianYingDraft, jianying-ai-mcp and capcut-mate informed draft fields and automation;
+Public draft-format documentation and open-source community implementations were technical
+references. pyJianYingDraft, jianying-ai-mcp and capcut-mate informed draft fields and automation;
 DSH's bundled sherpa-onnx Node binding enabled local ASR without extra installs.
