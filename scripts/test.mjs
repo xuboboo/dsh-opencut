@@ -54,7 +54,7 @@ const init = await request('initialize', {});
 check('initialize', init?.result?.serverInfo?.name === 'dsh-opencut');
 const list = await request('tools/list', {});
 const names = (list.result?.tools || []).map(t => t.name);
-check('tools/list has 18 tools', names.length === 18, names.join(','));
+check('tools/list has 20 tools', names.length === 20, names.join(','));
 const status = parse(await request('tools/call', { name: 'opencut_status', arguments: {} }));
 check('status ok', status.ok === true, 'jianying=' + status.jianying_version);
 const guide = parse(await request('tools/call', { name: 'opencut_guide', arguments: { task: 'spoken_video_cut' } }));
@@ -68,7 +68,7 @@ const manifest = {
   draft: { name: 'test-opencut', width: 1280, height: 720, fps: 30 },
   tracks: [
     { type: 'video', name: '主画面', segments: [
-      { source: c1, start: '0s', duration: '3s' },
+      { source: c1, start: '0s', duration: '3s', transition: { name: '叠化', duration: '0.4s' } },
       { source: c2, start: '3s', duration: '2s' },
     ] },
     { type: 'text', name: '字幕', segments: [
@@ -78,7 +78,7 @@ const manifest = {
   ],
 };
 const dry = parse(await request('tools/call', { name: 'opencut_build_draft', arguments: { manifest, dry_run: true } }));
-check('build dry_run', dry.ok === true && dry.dry_run === true && dry.draft.segments === 4, JSON.stringify(dry.draft || dry.error));
+check('build dry_run', dry.ok === true && dry.dry_run === true && dry.draft.segments === 4 && dry.draft.materials.transitions === 1, JSON.stringify(dry.draft || dry.error));
 const pub = parse(await request('tools/call', { name: 'opencut_build_draft', arguments: { manifest, dry_run: false } }));
 check('build publish', pub.ok === true && pub.draft.duration_us === 5000000, JSON.stringify(pub.draft || pub.error));
 const inspect = parse(await request('tools/call', { name: 'opencut_inspect_project', arguments: { name: 'test-opencut' } }));
@@ -114,6 +114,10 @@ if (asrAvailable) {
 } else {
   console.log('SKIP ASR checks: local ASR assets are not installed (see docs/local-asr-setup.md)');
 }
+const resources = parse(await request('tools/call', { name: 'opencut_resources', arguments: { query: '叠化', category: 'transition', limit: 5 } }));
+check('resource catalog', resources.ok === true && resources.items?.some(x => x.name === '叠化' && x.resource_id), JSON.stringify(resources.items?.slice(0,2) || resources.error));
+const story = parse(await request('tools/call', { name: 'opencut_storyboard', arguments: { script: '开场介绍\n产品演示\n结尾引导', sources: [c1, c2], name: 'test-storyboard' } }));
+check('storyboard planner', story.ok === true && story.shot_count === 3 && story.manifest.tracks.length === 2, JSON.stringify({shots:story.shot_count,tracks:story.manifest?.tracks?.length,error:story.error}));
 const listed = parse(await request('tools/call', { name: 'opencut_list_projects', arguments: {} }));
 check('list drafts', listed.ok === true && listed.drafts.some(d => d.name === 'test-opencut'));
 

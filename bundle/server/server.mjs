@@ -7,6 +7,8 @@ import { buildDraft, inspectDraft, listDrafts, probeMedia } from './lib/draft.mj
 import { patchDraft } from './lib/patch.mjs';
 import { planTask } from './lib/task.mjs';
 import { planSpokenCleanup, planSmartPackage } from './lib/automation.mjs';
+import { findResources, CATEGORIES } from './lib/resources.mjs';
+import { planStoryboard } from './lib/storyboard.mjs';
 import { renderPreview } from './lib/render.mjs';
 import { readJson } from './lib/util.mjs';
 
@@ -15,9 +17,11 @@ const draftRoot = defaultDraftRoot();
 const workRoot = defaultWorkRoot();
 
 const tools = [
+  { name: 'opencut_resources', description: 'Search the bundled open-source resource catalog by name for real resource ids of transitions, filters, fonts, video animations and effects. Use instead of inventing resource_id values. Returns ids plus license/source attribution.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, category: { type: 'string', enum: ['all', ...CATEGORIES] }, limit: { type: 'number' } } } },
   { name: 'opencut_status', description: 'Report dsh-opencut capability, detected Jianying installation, draft root, ffprobe/ffmpeg availability and version compatibility notice. Call this before other editing tools.', inputSchema: { type: 'object', properties: {} } },
   { name: 'opencut_spoken_cleanup', description: 'ASR-driven spoken-video cleanup: detect filler words, adjacent repeats and long silences from a real transcript, propose exact keep ranges and a draft manifest. dry_run by default; publish only after the user confirms the removal list. Never invents cuts.', inputSchema: { type: 'object', properties: { source: { type: 'string' }, drop_fillers: { type: 'boolean' }, drop_repeats: { type: 'boolean' }, max_gap_ms: { type: 'number' }, captions: { type: 'boolean' }, name: { type: 'string' }, publish: { type: 'boolean' }, render: { type: 'boolean' } }, required: ['source'] } },
   { name: 'opencut_smart_package', description: 'ASR-driven packaging: build a multi-track draft with full captions and rule-scored highlighted key sentences (keywords/exclamation/length), optional title and music. Use when the user asks for 智能包装/口播包装. Explicitly rule-based, not semantic understanding.', inputSchema: { type: 'object', properties: { source: { type: 'string' }, keywords: { type: 'array', items: { type: 'string' } }, max_highlights: { type: 'number' }, title: { type: 'string' }, music: { type: 'string' }, name: { type: 'string' }, publish: { type: 'boolean' }, render: { type: 'boolean' } }, required: ['source'] } },
+  { name: 'opencut_storyboard', description: 'Turn a script or shot list into a structured storyboard (shots with start/duration/caption/first-frame prompt) and optionally a draft manifest when local sources are supplied. Does not generate video frames; that requires an external generator.', inputSchema: { type: 'object', properties: { script: { type: 'string' }, shots: { type: 'array', items: { type: 'object' } }, sources: { type: 'array', items: { type: 'string' } }, name: { type: 'string' }, publish: { type: 'boolean' } }, required: ['script'] } },
   { name: 'opencut_task', description: 'One-shot natural-language editing task: infer intent from the request, build a deterministic Jianying manifest from local sources and optional keep ranges/captions/title/music, optionally publish the draft and render an MP4. Prefer this for user requests. Never invents cuts without evidence: when keep ranges are absent it keeps full sources and reports the limitation.', inputSchema: { type: 'object', properties: { request: { type: 'string' }, sources: { type: 'array', items: { type: 'string' } }, keep_ranges: { type: 'array', items: { type: 'object' } }, captions: { type: 'array', items: { type: 'object' } }, srt_path: { type: 'string' }, name: { type: 'string' }, title: { type: 'string' }, music: { type: 'string' }, canvas: { type: 'object' }, publish: { type: 'boolean' }, render: { type: 'boolean' } }, required: ['request', 'sources'] } },
   { name: 'opencut_guide', description: 'Load the editing workflow for a specific intent: spoken_video_cut, packaging, rough_cut, subtitle_correction, batch_slice, multi_version, hub_style. Returns step-by-step instructions and which tools to call.', inputSchema: { type: 'object', properties: { task: { type: 'string', description: 'One of spoken_video_cut, packaging, rough_cut, subtitle_correction, batch_slice, multi_version, hub_style' } }, required: ['task'] } },
   { name: 'opencut_probe_media', description: 'Probe a local video/audio/image file with Jianying-bundled ffprobe. Returns duration in microseconds, width, height, fps, stream codecs. Use before planning segment durations.', inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Absolute local media path' } }, required: ['path'] } },
@@ -52,6 +56,10 @@ function result(obj, isError = false) {
 async function callTool(name, args = {}) {
   try {
     switch (name) {
+      case 'opencut_resources': {
+        const found = findResources(args.query || '', args.category || 'all', Math.min(100, Number(args.limit || 20)));
+        return result({ ok: true, categories: CATEGORIES, source: 'pyJianYingDraft metadata', license: 'Apache-2.0', ...found });
+      }
       case 'opencut_status': {
         const exe = findJianying();
         return result({
@@ -77,6 +85,13 @@ async function callTool(name, args = {}) {
         if (args.publish) out.draft = buildDraft(plan.manifest, { draftRoot, allowReplace: Boolean(args.allow_replace) });
         else { out.manifest = plan.manifest; out.notice = 'Plan only. Re-run with publish=true to write the draft.'; }
         if (args.render) out.render = renderPreview(plan.manifest, { output: args.output });
+        return result(out);
+      }
+      case 'opencut_storyboard': {
+        const plan = planStoryboard(args);
+        const out = { ok: true, shot_count: plan.shot_count, duration_s: plan.duration_s, shots: plan.shots, notes: plan.notes };
+        if (args.publish) out.draft = buildDraft(plan.manifest, { draftRoot, allowReplace: Boolean(args.allow_replace) });
+        else out.manifest = plan.manifest;
         return result(out);
       }
       case 'opencut_task': {

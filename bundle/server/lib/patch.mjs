@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { uid, SEC, readJson, writeJsonAtomic, safeName, parseTime, resolveExisting, findTool } from './util.mjs';
 import { probeMedia, makeVideoMaterial, makeAudioMaterial, makeTextMaterial, makeSegment } from './draft.mjs';
+import { resolveResource } from './resources.mjs';
 
 const OP_ALIASES = {
   add_clip: 'add_clip', remove_clip: 'remove_clip', update_clip: 'update_clip',
@@ -182,11 +183,14 @@ export function patchDraft(draftRoot, name, operations, opts = {}) {
       if (op.enabled !== undefined) t.enabled = Boolean(op.enabled);
       log.push({ op: kind, track_id: t.id });
     } else if (kind === 'add_effect' || kind === 'add_transition') {
-      if (!op.resource_id) throw new Error(kind + ' requires resource_id');
+      const category = kind === 'add_transition' ? 'transition' : 'video_effect';
+      const resource = op.resource_id ? { resource_id: String(op.resource_id), name: op.name || kind }
+        : op.name ? resolveResource(op.name, category) : null;
+      if (!resource) throw new Error(kind + ' requires resource_id or a resolvable name');
       const seg = needSeg(op);
       const bucket = kind === 'add_transition' ? c.materials.transitions : c.materials.video_effects;
       const id = uid();
-      bucket.push({ id, resource_id: String(op.resource_id), type: kind === 'add_transition' ? 'transition' : 'effect', name: op.name || kind });
+      bucket.push({ id, resource_id: String(resource.resource_id), type: kind === 'add_transition' ? 'transition' : 'effect', name: resource.name });
       seg.extra_material_refs = seg.extra_material_refs || [];
       seg.extra_material_refs.push(id);
       log.push({ op: kind, resource_id: op.resource_id, segment_id: seg.id });

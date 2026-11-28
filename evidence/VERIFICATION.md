@@ -41,3 +41,10 @@
 - 发现并修复真实缺陷：ASR 毫秒被当作微秒，导致生成草稿时长缩小 1000 倍；修复后重新发布并复测通过。
 - 真机：opencut-口播去水词、opencut-智能包装 两条草稿出现在剪映本地草稿列表（round3-automation.png）。
 - SaaS 新增 /api/cleanup 与 /api/package 路由及界面按钮。
+
+## Round 4 / 能力补齐（2026-11-28）
+- 工具数 20；测试 22/22 PASS（新增 resources 与 storyboard）。
+- 资源目录：从 Apache-2.0 元数据提取 3551 条真实 ID（转场 453、滤镜 1052、字体 798、入场动画 154、画面特效 1094），附上游 LICENSE。
+- build_draft 按名称解析「叠化」转场与「1980」滤镜，materials 写入 transitions=1、effects=1。
+- storyboard：脚本文本 → 3 个镜头 + 字幕轨草稿，已发布到剪映草稿根目录。
+- 真机截图 round4-resources-storyboard.png 被其它窗口遮挡，未作为独立视觉证据；此前三轮的草稿发现与封面已有独立截图。

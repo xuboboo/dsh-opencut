@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { uid, SEC, readJson, writeJsonAtomic, ensureDir, resolveExisting, safeName, parseTime, findTool } from './util.mjs';
+import { resolveResource } from './resources.mjs';
 
 const TEMPLATE = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'templates');
 
@@ -246,11 +247,16 @@ export function buildDraft(manifest, opts = {}) {
         content.materials.speeds.push({ curve_speed: null, id: speedId, mode: 0, speed, type: 'speed' });
         const refs = [speedId];
         const tr = seg.transition;
-        if (tr && tr.resource_id) {
+        let transitionResource = null;
+        if (tr) {
+          transitionResource = tr.resource_id ? { resource_id: String(tr.resource_id), name: tr.name || 'transition' }
+            : tr.name ? resolveResource(tr.name, 'transition') : null;
+        }
+        if (transitionResource) {
           const tid = uid();
           content.materials.transitions.push({
-            id: tid, resource_id: String(tr.resource_id), type: 'transition',
-            duration: parseTime(tr.duration ?? 0.4, 'transition.duration'), name: tr.name || 'transition',
+            id: tid, resource_id: String(transitionResource.resource_id), type: 'transition',
+            duration: parseTime(tr.duration ?? 0.4, 'transition.duration'), name: transitionResource.name,
           });
           refs.push(tid);
         }
@@ -269,10 +275,13 @@ export function buildDraft(manifest, opts = {}) {
         content.duration = Math.max(content.duration, start + duration);
       } else if (type === 'effect' || type === 'filter' || type === 'sticker') {
         // Resource-backed tracks require a platform resource id; refuse silently wrong drafts.
-        if (!seg.resource_id) throw new Error(type + ' segments require resource_id');
+        const category = type === 'effect' ? 'video_effect' : type === 'filter' ? 'filter' : 'font';
+        const resource = seg.resource_id ? { resource_id: String(seg.resource_id), name: seg.name || type }
+          : seg.name ? resolveResource(seg.name, category) : null;
+        if (!resource) throw new Error(type + ' segment needs resource_id or a name resolvable from the resource catalog');
         const bucket = type === 'effect' ? content.materials.video_effects : type === 'filter' ? content.materials.effects : content.materials.stickers;
         const id = uid();
-        bucket.push({ id, resource_id: String(seg.resource_id), type, name: seg.name || type });
+        bucket.push({ id, resource_id: String(resource.resource_id), type, name: resource.name });
         trackObj.segments.push(makeSegment(id, start, duration, { clip: seg.clip }));
         content.duration = Math.max(content.duration, start + duration);
       }
