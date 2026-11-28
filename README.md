@@ -94,6 +94,8 @@ MCP 也可走 HTTP（供远端部署）：设置 OPENCUT_HTTP_PORT 后启动 bun
 
 ## 安装
 
+> 也可通过 DSH 插件页的 **发现** 标签页安装：索引地址见 [docs/plugin-market.md](docs/plugin-market.md)。
+
 > **DSH 插件**：没有 plugin_manager 工具时，唯一受支持的路径是应用内插件管理器。
 > 本会话实测：dsh CLI 虽然存在，但 desktop profile 由 Electron 应用独占管理，
 > CLI 会报 profile "desktop" is managed exclusively by the Electron application；

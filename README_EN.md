@@ -94,6 +94,8 @@ With a token set, every /api/* request needs **Authorization: Bearer <token>**. 
 
 ## Installation
 
+> You can also install from the Plugins **Discover** tab; see [docs/plugin-market.md](docs/plugin-market.md).
+
 > **DSH plugin**: without a plugin_manager tool, the only supported route is the in-app plugin manager.
 > On this machine the **dsh** CLI exists but the **desktop** profile is managed exclusively by
 > Electron, so CLI install is refused. The local CDP target **dsh://host** has no DOM. Do not
