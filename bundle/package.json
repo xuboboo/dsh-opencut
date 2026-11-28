@@ -1,0 +1,26 @@
+{
+  "name": "dsh-opencut",
+  "version": "1.0.0",
+  "private": true,
+  "description": "dsh-opencut — natural-language Jianying Pro editing: spoken-video cleanup, packaging, rough cut, subtitle correction, batch slicing, multi-version drafts and MP4 preview.",
+  "type": "module",
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "engines": {
+    "dsh": ">=0.2.2-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "icon.svg",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/*",
+    "server/**/*",
+    "README.md",
+    "README.zh.md"
+  ]
+}

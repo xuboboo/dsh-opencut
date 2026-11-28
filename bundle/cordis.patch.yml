@@ -1,0 +1,13 @@
+# dsh-opencut MCP client entry.
+# Run "node scripts/prepare.mjs" before installing to replace the server path
+# with the absolute path of this checkout on your machine.
+- insert:
+    - id: opencut-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: opencut
+        transport: stdio
+        command: "{{OPENCUT_NODE_PATH}}"
+        args:
+          - "{{OPENCUT_SERVER_PATH}}"
+        failOnStartupError: false

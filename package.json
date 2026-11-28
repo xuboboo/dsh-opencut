@@ -1,0 +1,12 @@
+{
+  "name": "dsh-opencut-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Workspace for the dsh-opencut DSH plugin: Jianying Pro natural-language editing MCP bundle.",
+  "scripts": {
+    "prepare": "node scripts/prepare.mjs",
+    "test": "node scripts/test.mjs",
+    "serve:http": "set OPENCUT_HTTP_PORT=8787&& node bundle/server/server.mjs",
+    "saas": "node saas/server.mjs"
+  }
+}

@@ -1,0 +1,13 @@
+# Local scratch / generated artifacts
+.scratch/
+.opencut/
+node_modules/
+*.log
+.DS_Store
+
+# Local ASR assets are intentionally not published (about 1.6 GB, machine-specific).
+# See docs/local-asr-setup.md. The asr/ directory is a local junction on the author's machine.
+asr/
+
+# Test outputs
+*.tmp
