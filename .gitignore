@@ -15,3 +15,6 @@ asr/
 # Local model/dependency assets (installed separately)
 tts/models/
 translate/packages/
+
+__pycache__/
+*.pyc
