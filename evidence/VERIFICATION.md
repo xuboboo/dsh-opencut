@@ -56,3 +56,9 @@
 - 画布：Konva.js 9.3.22 本地化到 saas/vendor；GET /canvas 200、vendor 脚本 200、POST /api/canvas/build 返回 2 镜头草稿。
 - 配乐：纯 Node 确定性 WAV，5 秒 calm 风格经 ffprobe 验证为 5.000 秒。
 - 所有新增工具在缺少本地模型时返回明确错误或测试打印 SKIP，不伪造能力。
+
+## Round 6 / AIGC 代码级接入（2026-11-28）
+- 工具数 26；测试 29/29 PASS。
+- 新增 aigc/adapters.mjs 与 aigc/worker.py：AnimateDiff(CPU)、CogVideoX、Wan、LTX、SVD 五个后端契约与真实调度代码。
+- py_compile 与 node --check 均通过；MCP 后端枚举 5 项、未知后端明确报错。
+- 未做任何推理测试：本机 CPU 无实用速度，GPU 后端无 CUDA 设备；代码层交付，不伪造生成结果。

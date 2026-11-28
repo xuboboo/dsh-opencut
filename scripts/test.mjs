@@ -54,7 +54,7 @@ const init = await request('initialize', {});
 check('initialize', init?.result?.serverInfo?.name === 'dsh-opencut');
 const list = await request('tools/list', {});
 const names = (list.result?.tools || []).map(t => t.name);
-check('tools/list has 24 tools', names.length === 24, names.join(','));
+check('tools/list has 26 tools', names.length === 26, names.join(','));
 const status = parse(await request('tools/call', { name: 'opencut_status', arguments: {} }));
 check('status ok', status.ok === true, 'jianying=' + status.jianying_version);
 const guide = parse(await request('tools/call', { name: 'opencut_guide', arguments: { task: 'spoken_video_cut' } }));
@@ -132,6 +132,10 @@ const bgm = parse(await request('tools/call', { name: 'opencut_bgm', arguments: 
 check('procedural BGM', bgm.ok === true && bgm.duration_ms === 5000 && fs.existsSync(path.join(scratch, 'bgm_tool.wav')), JSON.stringify(bgm.duration_ms || bgm.error));
 const canvas = parse(await request('tools/call', { name: 'opencut_canvas', arguments: {} }));
 check('canvas tool', canvas.ok === true && /\/canvas/.test(canvas.url || ''), JSON.stringify(canvas.url || canvas.error));
+const backends = parse(await request('tools/call', { name: 'opencut_aigc_backends', arguments: {} }));
+check('AIGC backend contracts', backends.ok === true && Object.keys(backends.backends || {}).length === 5, JSON.stringify(Object.keys(backends.backends || {})));
+const badBackend = parse(await request('tools/call', { name: 'opencut_aigc_generate', arguments: { backend: 'nope', prompt: 'x' } }));
+check('AIGC rejects unknown backend', badBackend.ok === false && /unknown backend/.test(badBackend.error || ''), JSON.stringify(badBackend.error));
 const listed = parse(await request('tools/call', { name: 'opencut_list_projects', arguments: {} }));
 check('list drafts', listed.ok === true && listed.drafts.some(d => d.name === 'test-opencut'));
 

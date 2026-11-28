@@ -142,7 +142,7 @@ bundle/
   locale/{en,zh}.json       显示元数据
   docs/                     插件详情页与中英文说明
   server/
-    server.mjs              MCP stdio / HTTP JSON-RPC 入口，24 个工具
+    server.mjs              MCP stdio / HTTP JSON-RPC 入口，26 个工具
     lib/util.mjs            路径、时间单位、UUID、原子写入
     lib/draft.mjs           草稿生成、回读、封面提取、root_meta_info 注册
     lib/patch.mjs           多轨补丁引擎
@@ -178,7 +178,7 @@ node scripts/prepare.mjs   # 重新生成本机安装配置
 
 | 项目 | 状态 |
 | --- | --- |
-| MCP initialize / tools/list（24 个工具） | 通过 |
+| MCP initialize / tools/list（26 个工具） | 通过 |
 | 草稿生成、回读、补丁、补丁回读 | 通过 |
 | 完整操作集（split_clip + add_track + set_timeline_property） | 通过 |
 | 本地中文 ASR 带毫秒时间戳 | 通过（4 条中文分段） |
@@ -187,7 +187,7 @@ node scripts/prepare.mjs   # 重新生成本机安装配置
 | 剪映真机发现草稿与封面 | 通过（三轮，无异常弹窗） |
 | SaaS 首页 / build / task / cleanup / package / render / projects | 通过 |
 
-详细记录见 [验收与真机记录](docs/verification/2026-11-28-real-machine.md)；缺口与开源替代见 [能力缺口审计](docs/capability-gap-audit.md)；新增四项本地能力见 [本地集成](docs/local-integrations.md)。
+详细记录见 [验收与真机记录](docs/verification/2026-11-28-real-machine.md)；缺口与开源替代见 [能力缺口审计](docs/capability-gap-audit.md)；新增四项本地能力见 [本地集成](docs/local-integrations.md)、[AIGC 后端](docs/aigc-backends.md)。
 
 ## 已知边界
 
