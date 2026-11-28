@@ -36,12 +36,12 @@
       },
       "versions": [
         {
-          "version": "1.0.0",
-          "publishTimestamp": 1795841646,
+          "version": "1.1.0",
+          "publishTimestamp": 1795844635,
           "source": {
             "type": "git",
             "url": "https://github.com/xuboboo/dsh-opencut.git",
-            "commit": "84c05774b09716260d77ae2298f557d99d6232f1",
+            "commit": "c3031d31eb720f0a9725598f7846bfebb7cf69a1",
             "path": "bundle"
           },
           "engines": {
